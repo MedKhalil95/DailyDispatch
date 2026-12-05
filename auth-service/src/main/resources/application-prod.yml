@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+auth:
+  service-token: ${AUTH_SERVICE_TOKEN}
+  bootstrap:
+    use-legacy-defaults: false
+
+logging:
+  level:
+    root: INFO

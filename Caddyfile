@@ -1,0 +1,6 @@
+# Automatic HTTPS (Let's Encrypt) for a real domain; DOMAIN=localhost gives a local self-signed cert.
+# Caddy forwards Host / X-Forwarded-* and proxies WebSockets (Socket.IO) with no extra configuration.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	reverse_proxy dispatch-app:5080
+}

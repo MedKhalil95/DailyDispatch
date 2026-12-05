@@ -1,0 +1,8 @@
+{
+  "name": "socketio-e2e",
+  "private": true,
+  "description": "Runs the real socket.io-client (same version the pages load from the CDN) against SocketIoHub",
+  "dependencies": {
+    "socket.io-client": "4.7.5"
+  }
+}

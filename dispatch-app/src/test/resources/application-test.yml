@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:dispatch-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+dispatch:
+  auth:
+    base-url: http://localhost:1   # nothing listens here; the directory just logs a warning

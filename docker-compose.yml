@@ -1,0 +1,88 @@
+# Production-style stack:  cp .env.example .env  (fill in the secrets)  &&  docker compose up -d --build
+# Only the Caddy proxy is published; Postgres and auth-service stay on the internal network.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in .env}
+      DISPATCH_DB_PASSWORD: ${DISPATCH_DB_PASSWORD:?set DISPATCH_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/auth
+      DB_USER: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      AUTH_SERVICE_TOKEN: ${AUTH_SERVICE_TOKEN:?set AUTH_SERVICE_TOKEN in .env}
+      # Optional initial passwords (first start only). Any left blank get a random one printed in the log.
+      AUTH_BOOTSTRAP_PASSWORDS_MANAGER: ${AUTH_BOOTSTRAP_PASSWORDS_MANAGER:-}
+      AUTH_BOOTSTRAP_PASSWORDS_DELEGATION: ${AUTH_BOOTSTRAP_PASSWORDS_DELEGATION:-}
+      AUTH_BOOTSTRAP_PASSWORDS_HOSSAM: ${AUTH_BOOTSTRAP_PASSWORDS_HOSSAM:-}
+      AUTH_BOOTSTRAP_PASSWORDS_MOHAMED: ${AUTH_BOOTSTRAP_PASSWORDS_MOHAMED:-}
+      AUTH_BOOTSTRAP_PASSWORDS_KHALIL: ${AUTH_BOOTSTRAP_PASSWORDS_KHALIL:-}
+      AUTH_BOOTSTRAP_PASSWORDS_WAJDI: ${AUTH_BOOTSTRAP_PASSWORDS_WAJDI:-}
+      AUTH_BOOTSTRAP_PASSWORDS_SADOK: ${AUTH_BOOTSTRAP_PASSWORDS_SADOK:-}
+      AUTH_BOOTSTRAP_PASSWORDS_BELGACEM: ${AUTH_BOOTSTRAP_PASSWORDS_BELGACEM:-}
+      AUTH_BOOTSTRAP_PASSWORDS_HOSNI: ${AUTH_BOOTSTRAP_PASSWORDS_HOSNI:-}
+      AUTH_BOOTSTRAP_PASSWORDS_MOEZ: ${AUTH_BOOTSTRAP_PASSWORDS_MOEZ:-}
+      AUTH_BOOTSTRAP_PASSWORDS_NIZAR: ${AUTH_BOOTSTRAP_PASSWORDS_NIZAR:-}
+
+  dispatch-app:
+    build:
+      context: .
+      dockerfile: dispatch-app/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/dispatch
+      DB_USER: dispatch_user
+      DB_PASSWORD: ${DISPATCH_DB_PASSWORD}
+      AUTH_SERVICE_URL: http://auth-service:5087
+      AUTH_SERVICE_TOKEN: ${AUTH_SERVICE_TOKEN}
+      SESSION_COOKIE_SECURE: "true"
+      # One-time import of the old .NET data (see README): put dispatch-data.json in ./import
+      DISPATCH_LEGACY_IMPORT_FILE: ${DISPATCH_LEGACY_IMPORT_FILE:-}
+    volumes:
+      - ./import:/import:ro
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - dispatch-app
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,23 @@
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:true}
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none        # Flyway owns the schema
+
+dispatch:
+  auth:
+    base-url: ${AUTH_SERVICE_URL}
+    service-token: ${AUTH_SERVICE_TOKEN}   # required: must match auth-service
+
+logging:
+  level:
+    root: INFO
