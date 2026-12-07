@@ -1,0 +1,31 @@
+# Render free tier: ONE web service + the free Postgres. Accounts live in this app's own database
+# (dispatch.auth.mode=local), so there is no second service to host.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true            # Render terminates HTTPS for you
+
+spring:
+  datasource:
+    # Either give a full JDBC URL (DB_URL — e.g. an external Postgres), or let render.yaml
+    # fill in the host/port/name of Render's own database.
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5      # free Postgres allows few connections; the app is small
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: none            # Flyway owns the schema
+
+dispatch:
+  auth:
+    mode: local
+    local:
+      bcrypt-strength: 10       # ~4x cheaper than 12; matters on the 0.1-CPU free instance
+
+logging:
+  level:
+    root: INFO

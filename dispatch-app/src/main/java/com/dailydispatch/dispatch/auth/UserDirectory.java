@@ -21,12 +21,12 @@ public class UserDirectory {
 
     private static final Logger log = LoggerFactory.getLogger(UserDirectory.class);
 
-    private final AuthServiceClient client;
+    private final AuthGateway client;
     private final DispatchProperties props;
     private volatile Map<String, DirectoryUser> byUsername = Collections.emptyMap();
     private volatile Instant lastRefresh = Instant.EPOCH;
 
-    public UserDirectory(AuthServiceClient client, DispatchProperties props) {
+    public UserDirectory(AuthGateway client, DispatchProperties props) {
         this.client = client;
         this.props = props;
     }

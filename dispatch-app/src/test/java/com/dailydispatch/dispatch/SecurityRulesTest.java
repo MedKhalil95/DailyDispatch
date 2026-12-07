@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.dailydispatch.dispatch.auth.AppUser;
-import com.dailydispatch.dispatch.auth.AuthServiceClient;
+import com.dailydispatch.dispatch.auth.AuthGateway;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +34,7 @@ class SecurityRulesTest {
 
     @Autowired MockMvc mvc;
 
-    @MockBean AuthServiceClient authServiceClient; // keep the test off the network
+    @MockBean AuthGateway authGateway; // keep the test off the network
 
     private static RequestPostProcessor signedInAs(String username, String role) {
         AppUser user = new AppUser(username, role, username);

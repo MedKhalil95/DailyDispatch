@@ -28,17 +28,17 @@ public class UserBootstrap implements ApplicationRunner {
     private record Seed(String username, String role, String displayName, String phone, String legacyPassword) {}
 
     private static final List<Seed> SEEDS = List.of(
-            new Seed("manager", "manager", "Manager", "", "Manager@2026"),
-            new Seed("hossam", "employee", "Hossam", "+216 20 000 001", "Hossam@123"),
-            new Seed("mohamed", "employee", "Mohamed", "+216 20 000 002", "Mohamed@123"),
-            new Seed("khalil", "employee", "Khalil", "+216 20 000 003", "Khalil@123"),
-            new Seed("wajdi", "employee", "Wajdi", "+216 20 000 004", "Wajdi@123"),
-            new Seed("sadok", "employee", "Sadok", "+216 20 000 005", "Sadok@123"),
-            new Seed("belgacem", "employee", "Belgacem", "+216 20 000 006", "Belgacem@123"),
-            new Seed("hosni", "employee", "Hosni", "+216 20 000 007", "Hosni@123"),
-            new Seed("moez", "employee", "Moez", "+216 20 000 008", "Moez@123"),
-            new Seed("nizar", "employee", "Nizar", "+216 20 000 009", "Nizar@123"),
-            new Seed("delegation", "delegation", "Delegation", "", "Delegation@2026"));
+            new Seed("manager", "manager", "المدير", "", "Manager@2026"),
+            new Seed("hossam", "employee", "حسام", "+216 20 000 001", "Hossam@123"),
+            new Seed("mohamed", "employee", "محمد", "+216 20 000 002", "Mohamed@123"),
+            new Seed("khalil", "employee", "خليل", "+216 20 000 003", "Khalil@123"),
+            new Seed("wajdi", "employee", "وجدي", "+216 20 000 004", "Wajdi@123"),
+            new Seed("sadok", "employee", "الصادق", "+216 20 000 005", "Sadok@123"),
+            new Seed("belgacem", "employee", "بلڤاسم", "+216 20 000 006", "Belgacem@123"),
+            new Seed("hosni", "employee", "حسني", "+216 20 000 007", "Hosni@123"),
+            new Seed("moez", "employee", "معز", "+216 20 000 008", "Moez@123"),
+            new Seed("nizar", "employee", "نزار", "+216 20 000 009", "Nizar@123"),
+            new Seed("delegation", "delegation", "الوفد الدبلوماسي", "", "Delegation@2026"));
 
     private final UserRepository users;
     private final PasswordEncoder encoder;

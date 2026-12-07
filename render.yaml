@@ -1,0 +1,51 @@
+# Render Blueprint — ONE free web service + ONE free Postgres.
+# Dashboard → New → Blueprint → pick this repo → Apply.   (Steps and caveats: README, "Deploy on Render".)
+databases:
+  - name: dispatch-db
+    plan: free                  # free Postgres expires 30 days after creation and has no backups — see README
+    region: frankfurt           # closest Render region to Tunisia; service and database must share a region
+    databaseName: dispatch
+    user: dispatch
+    ipAllowList: []             # reachable only from your Render services
+
+services:
+  - type: web
+    name: daily-dispatch
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./dispatch-app/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render           # single-process mode: accounts live in this app's database
+
+      # Database connection, filled in by Render. These are plain values — never type ${...} into them.
+      - key: DB_HOST
+        fromDatabase: { name: dispatch-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: dispatch-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: dispatch-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: dispatch-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: dispatch-db, property: password }
+
+      # The free instance has 512 MB in total: cap the JVM well below it.
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xmx256m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8"
+
+      # Account passwords. Render generates them; read them in Dashboard → Environment, and
+      # replace any with something memorable (at least 10 characters) — saving restarts the app.
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_MANAGER,    generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_DELEGATION, generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_HOSSAM,     generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_MOHAMED,    generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_KHALIL,     generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_WAJDI,      generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_SADOK,      generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_BELGACEM,   generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_HOSNI,      generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_MOEZ,       generateValue: true }
+      - { key: DISPATCH_AUTH_LOCAL_PASSWORDS_NIZAR,      generateValue: true }

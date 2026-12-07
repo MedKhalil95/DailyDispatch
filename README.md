@@ -13,7 +13,7 @@ Manager / employee / delegation dispatch board for the Tunis agency, ported from
 | Module | What it does |
 |---|---|
 | `auth-service` | Accounts, BCrypt password check, brute-force lockout. Service-to-service only. |
-| `dispatch-app` | Pages (JSP), REST API, Socket.IO-compatible realtime, hotel search, DB. Packaged as an executable **WAR**. |
+| `dispatch-app` | Pages (JSP), REST API, Socket.IO-compatible realtime, hotel search, DB. Packaged as an executable **WAR**. With `dispatch.auth.mode=local` it also hosts the accounts itself, so it can run **alone** (Render free tier). |
 | `dispatch-app/frontend` | The TypeScript sources; compiled JS lives in `src/main/resources/static/js`. |
 
 ## Run it locally (no Docker, no Postgres)
@@ -47,11 +47,53 @@ docker compose up -d --build
 Locations are merged by name; tasks are imported only while the tasks table is empty (safe to leave set).
 Accounts are **not** migrated — they are created fresh on first start with the passwords from `.env`.
 
+## Deploy on Render (free tier)
+
+Render's free tier gives one small web service (512 MB RAM, 0.1 CPU) and one free Postgres, so this repo
+ships a **single-service mode**: the `render` profile runs `dispatch-app` alone, with the accounts stored in
+its own database. The two-service layout above is for Docker Compose / paid hosting.
+
+**1. Clean up the failed attempt.** `Circular placeholder reference 'DB_PASSWORD:password'` means the
+`DB_PASSWORD` variable on that service contains the text `${DB_PASSWORD:password}` instead of a password.
+Delete the old service (or delete its `DB_*`, `AUTH_*` and `SPRING_PROFILES_ACTIVE=prod` variables) — the
+Blueprint below sets everything itself, and you never type `${...}` into a Render variable.
+
+**2. Push this folder to GitHub** (the repo root must contain `render.yaml`).
+
+**3. Dashboard → New → Blueprint →** pick the repo **→ Apply.** Render creates the database and the web
+service. Allow ~10 minutes for the first build and several minutes for the first start: the free CPU is slow
+(Render waits up to 15 minutes for the app to open its port).
+
+**4. Get the passwords.** Service → *Environment* → reveal the `DISPATCH_AUTH_LOCAL_PASSWORDS_*` values
+(Render generated them). Replace any with something memorable (≥ 10 characters) and save — the app restarts and
+applies them. Sign in at `https://<your-service>.onrender.com/login`.
+
+*Without the Blueprint:* New → Web Service → Docker, Dockerfile path `./dispatch-app/Dockerfile`, Docker context
+`.`, instance type **Free**; add the variables from `render.yaml`.
+
+### Free-tier realities
+| What | Effect | Mitigation |
+|---|---|---|
+| Sleeps after 15 min without traffic | First visit afterwards waits for a cold start (a Spring app on 0.1 CPU: **minutes**, not seconds) | Accept it, or ping `/healthz` every ~10 min (cron-job.org, UptimeRobot). Open live pages count as traffic too (socket heartbeats). |
+| 750 free hours / month / workspace | One always-awake service ≈ 730 h — it fits, but leaves nothing for a second free service | Keep this the only free web service in the workspace |
+| **Free Postgres expires 30 days after creation, no backups** | Tasks and accounts are deleted | `pg_dump` regularly, then either upgrade the database or point `DB_URL` / `DB_USER` / `DB_PASSWORD` at an external always-free Postgres (check Neon's / Supabase's current terms; use `?sslmode=require`) |
+| 512 MB RAM | JVM is capped at 256 MB heap (see `render.yaml`); an out-of-memory restart is possible | Starter plan ($7/mo) removes the sleep and gives 0.5 CPU |
+| Ephemeral disk | Nothing is stored on disk (it all lives in Postgres) | — |
+
+Back up: `pg_dump "<External Database URL from the Render dashboard>" > backup.sql`.
+
+### If a deploy fails
+Read *Logs* (the first `ERROR` / `APPLICATION FAILED TO START` block names the property or bean).
+`Port scan timeout` with no error = still booting (wait) or crashed before opening the port;
+`Out of memory` / exit 137 = the instance is too small for the current heap setting.
+
 ## Configuration
 
 | Variable | Service | Purpose |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE=prod` | both | Postgres, no demo passwords, required secrets, secure cookies |
+| `SPRING_PROFILES_ACTIVE=prod` | both | Postgres, no demo passwords, required secrets, secure cookies (two-service layout) |
+| `SPRING_PROFILES_ACTIVE=render` | dispatch | Single-process mode for Render: accounts in this app's DB; `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` (or one `DB_URL`) |
+| `DISPATCH_AUTH_LOCAL_PASSWORDS_<USER>` | dispatch | `render` mode: account passwords, applied on every start (≥ 10 chars) |
 | `DB_URL` `DB_USER` `DB_PASSWORD` | both | JDBC connection (prod) |
 | `AUTH_SERVICE_TOKEN` | both | Shared secret; auth-service **refuses to start in prod without it** |
 | `AUTH_SERVICE_URL` | dispatch | default `http://localhost:5087` |

@@ -14,19 +14,18 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
 /**
- * Plugs auth-service into Spring Security: this app never sees a stored
- * password — it forwards the submitted credentials and trusts the answer.
+ * Plugs the account store (auth-service or the local table) into Spring Security.
  */
 @Component
 public class AuthServiceAuthenticationProvider implements AuthenticationProvider {
 
     private static final Set<String> ROLES = Set.of(AppUser.MANAGER, AppUser.EMPLOYEE, AppUser.DELEGATION);
 
-    private final AuthServiceClient client;
+    private final AuthGateway gateway;
     private final UserDirectory directory;
 
-    public AuthServiceAuthenticationProvider(AuthServiceClient client, UserDirectory directory) {
-        this.client = client;
+    public AuthServiceAuthenticationProvider(AuthGateway gateway, UserDirectory directory) {
+        this.gateway = gateway;
         this.directory = directory;
     }
 
@@ -36,7 +35,7 @@ public class AuthServiceAuthenticationProvider implements AuthenticationProvider
         Object credentials = authentication.getCredentials();
         String password = credentials == null ? "" : credentials.toString();
 
-        AuthServiceClient.AuthResult result = client.authenticate(username, password);
+        AuthGateway.AuthResult result = gateway.authenticate(username, password);
         switch (result.outcome()) {
             case REJECTED -> throw new BadCredentialsException("Incorrect username or password.");
             case LOCKED -> throw new LockedException("Too many attempts. Try again shortly.");
