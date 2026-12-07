@@ -61,15 +61,26 @@ Blueprint below sets everything itself, and you never type `${...}` into a Rende
 **2. Push this folder to GitHub** (the repo root must contain `render.yaml`).
 
 **3. Dashboard → New → Blueprint →** pick the repo **→ Apply.** Render creates the database and the web
-service. Allow ~10 minutes for the first build and several minutes for the first start: the free CPU is slow
+service and wires `DATABASE_URL` for you. Allow ~10 minutes for the first build and several minutes for the first start: the free CPU is slow
 (Render waits up to 15 minutes for the app to open its port).
 
 **4. Get the passwords.** Service → *Environment* → reveal the `DISPATCH_AUTH_LOCAL_PASSWORDS_*` values
 (Render generated them). Replace any with something memorable (≥ 10 characters) and save — the app restarts and
 applies them. Sign in at `https://<your-service>.onrender.com/login`.
 
-*Without the Blueprint:* New → Web Service → Docker, Dockerfile path `./dispatch-app/Dockerfile`, Docker context
-`.`, instance type **Free**; add the variables from `render.yaml`.
+*Without the Blueprint* (creating the service by hand): New → Web Service → Docker, Dockerfile path
+`./dispatch-app/Dockerfile`, Docker context `.`, instance type **Free**, then add these variables **as plain values**:
+
+| Variable | Value |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `render` |
+| `DATABASE_URL` | the database's **Internal Database URL** (Render → your database → *Connections*), starts with `postgresql://` |
+| `JAVA_TOOL_OPTIONS` | the value from `render.yaml` |
+| `DISPATCH_AUTH_LOCAL_PASSWORDS_MANAGER` (and the other accounts) | a password of your choice, ≥ 10 characters |
+
+`render.yaml` is **not** something to copy line-by-line into the dashboard: text such as
+`name: dispatch-db, property: host` is Blueprint syntax, and pasted as a value it becomes the literal text.
+The app now detects that mistake and stops with an explanation.
 
 ### Free-tier realities
 | What | Effect | Mitigation |
@@ -83,6 +94,13 @@ applies them. Sign in at `https://<your-service>.onrender.com/login`.
 Back up: `pg_dump "<External Database URL from the Render dashboard>" > backup.sql`.
 
 ### If a deploy fails
+| Log message | Meaning / fix |
+|---|---|
+| `Circular placeholder reference 'DB_PASSWORD:password'` | A variable contains the text `${DB_PASSWORD:password}`. Delete the `DB_*` variables; use `DATABASE_URL` only. |
+| `Driver org.postgresql.Driver claims to not accept jdbcUrl, jdbc:postgresql://name: …` | `DB_HOST` / `DB_PORT` / `DB_NAME` hold pasted Blueprint YAML. Delete them; set `DATABASE_URL` to the Internal Database URL. |
+| `Connection refused` / `UnknownHostException` | Wrong URL, or the web service and database are in different regions (use the *Internal* URL; both must share a region). |
+| `password authentication failed` | The password in `DATABASE_URL` is stale — copy the URL again. |
+
 Read *Logs* (the first `ERROR` / `APPLICATION FAILED TO START` block names the property or bean).
 `Port scan timeout` with no error = still booting (wait) or crashed before opening the port;
 `Out of memory` / exit 137 = the instance is too small for the current heap setting.

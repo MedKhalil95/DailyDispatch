@@ -8,8 +8,9 @@ server:
 
 spring:
   datasource:
-    # Either give a full JDBC URL (DB_URL — e.g. an external Postgres), or let render.yaml
-    # fill in the host/port/name of Render's own database.
+    # Normally unused: DatabaseUrlEnvironmentPostProcessor turns Render's DATABASE_URL
+    # (postgresql://user:pass@host/db) into the url/username/password below.
+    # Fallbacks: a full JDBC URL in DB_URL, or the separate DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD.
     url: ${DB_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
